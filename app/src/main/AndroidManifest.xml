@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Reads the Rovian catalogue and release notes from GitHub; downloads the apps you choose; Rovian ID sign-in and Vale. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Hands a downloaded, checked APK to Android's own installer (you confirm every install). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: update apps Soreno installed without asking each time (only when you leave automatic updates on). -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Your fingerprint (or face, or PIN) to confirm each Get. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Only to tell you when an update is ready. Asked for when you turn update alerts on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- So Rovian can see which Rovian apps you already have (Android hides other apps by default). -->
+    <queries>
+        <package android:name="com.rovian.forma" />
+        <package android:name="os.nude.browser" />
+        <package android:name="os.rovian.passgate" />
+        <package android:name="os.rovian.defender" />
+        <package android:name="com.nebula.assistant" />
+        <package android:name="app.wave.android" />
+        <package android:name="com.rovian.capture" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="Soreno"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Rovian">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Rovian ID (Meditate) returns here after you sign in. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="soreno" android:host="auth" android:path="/callback" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".InstallReceiver" android:exported="false">
+            <intent-filter><action android:name="com.rovian.soreno.INSTALLED" /></intent-filter>
+        </receiver>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
+        </provider>
+    </application>
+</manifest>
