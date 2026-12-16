@@ -28,9 +28,13 @@ data class Access(val label: String, val detail: String, val sensitive: Boolean)
  *  3. an update is signed by the same developer as the version on this phone (Android refuses otherwise anyway);
  *  4. it isn't a debug build of something meant to be released (debuggable apps can be inspected by any computer);
  *  5. what it will be able to access (its permissions), with the sensitive ones called out.
+ * When the file carries the Rovian release key, Defender says so: that key signs every official Rovian app.
  * It does not read the app's code the way an antivirus engine does.
  */
 object Defender {
+
+    /** SHA-256 of the Rovian release key's certificate (public: it is printed in every APK the key signs). */
+    const val ROVIAN_RELEASE_KEY = "d133f4a5e36685e8b6b5dacb524e0fde331e01e27171888289e0f57d6b207470"
 
     fun check(ctx: Context, app: RovianApp, apk: File): Verdict {
         val pm = ctx.packageManager
@@ -47,6 +51,8 @@ object Defender {
         checks += Check("It's ${app.name}", if (expected == null || expected == info.packageName) "Package ${info.packageName}." else "It says it's ${info.packageName}, not $expected.",
             ok = expected == null || expected == info.packageName, blocks = true)
         val newCert = certOf(info)
+        if (newCert == ROVIAN_RELEASE_KEY)
+            checks += Check("Signed by Rovian", "Signed with the Rovian release key, the one every official Rovian app uses.", ok = true)
         val oldCert = runCatching { certOf(if (Build.VERSION.SDK_INT >= 33) pm.getPackageInfo(info.packageName, PackageManager.PackageInfoFlags.of(flags.toLong())) else @Suppress("DEPRECATION") pm.getPackageInfo(info.packageName, flags)) }.getOrNull()
         if (oldCert != null) {
             checks += Check("Same developer as your version", if (oldCert == newCert) "Signed with the same key as the ${app.name} on this phone."
