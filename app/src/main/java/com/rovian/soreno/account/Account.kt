@@ -6,7 +6,7 @@ import android.net.Uri
 
 /** The Rovian app's Rovian ID (Meditate) and Vale storage. One of each for the whole app. */
 object Account {
-    const val CLIENT_ID = "640dd5c9-f246-46cf-913c-51ef06011452"
+    const val CLIENT_ID = "bf60b54c-6776-436b-9944-36567f296045"
     const val REDIRECT = "soreno://auth/callback"
 
     @Volatile private var one: RovianId? = null
