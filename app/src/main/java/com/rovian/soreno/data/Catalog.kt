@@ -135,7 +135,7 @@ object Catalog {
         return runCatching {
             val pi = if (Build.VERSION.SDK_INT >= 33) context.packageManager.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
             else @Suppress("DEPRECATION") context.packageManager.getPackageInfo(pkg, 0)
-            Installed(pi.versionName, pi.longVersionCode)
+            Installed(pi.versionName, androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pi))
         }.getOrNull()
     }
 

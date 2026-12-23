@@ -114,7 +114,8 @@ fun GlassIcon(app: RovianApp, size: androidx.compose.ui.unit.Dp, modifier: Modif
 suspend fun confirmIdentity(activity: FragmentActivity, title: String, subtitle: String): Boolean? {
     val bm = BiometricManager.from(activity)
     val strong = bm.canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
-    val any = if (android.os.Build.VERSION.SDK_INT >= 30) BIOMETRIC_WEAK or DEVICE_CREDENTIAL else BIOMETRIC_WEAK
+    // Fingerprint, face or the phone's PIN, pattern or password: androidx supports this pair on every Android version.
+    val any = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
     if (!strong && bm.canAuthenticate(any) != BiometricManager.BIOMETRIC_SUCCESS) return null
     return suspendCancellableCoroutine { cont ->
         val prompt = BiometricPrompt(activity, androidx.core.content.ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
@@ -122,8 +123,7 @@ suspend fun confirmIdentity(activity: FragmentActivity, title: String, subtitle:
             override fun onAuthenticationError(code: Int, msg: CharSequence) { if (cont.isActive) cont.resume(false) }
         })
         val info = BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle(subtitle).apply {
-            if (android.os.Build.VERSION.SDK_INT >= 30) setAllowedAuthenticators(if (strong) BIOMETRIC_STRONG else any)
-            else setNegativeButtonText("Cancel")
+            setAllowedAuthenticators(if (strong) BIOMETRIC_STRONG else any)
             if (strong) setNegativeButtonText("Cancel")
         }.setConfirmationRequired(false).build()
         prompt.authenticate(info)

@@ -63,7 +63,47 @@ jobs:
         run: |
           if [ "$SIGNED" = "true" ]; then note="Signed with the Rovian release key."; else note="Signed with a throwaway key for now: to install a later build, uninstall this one first."; fi
           gh release create "v0.1.${GITHUB_RUN_NUMBER}" Soreno.apk --title "Soreno 0.1.${GITHUB_RUN_NUMBER}" --prerelease \
-            --notes "A preview of Soreno, Rovian's app store. Download **Soreno.apk** on your Android phone (Android 10+), open it, and allow installs from your browser if asked. ${note} Built from ${GITHUB_SHA}."
+            --notes "A preview of Soreno, Rovian's app store. Download **Soreno.apk** on your Android phone (Android 8 or later), open it, and allow installs from your browser if asked. ${note} Built from ${GITHUB_SHA}."
+
+  smoke:
+    # Soreno on a real Android: 8.0 (the oldest it supports, like Forma) and 14. Fails on a crash; the screenshots
+    # go to the android-preview-<api> branch.
+    name: Emulator smoke test (API ${{ matrix.api }})
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [ 26, 34 ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Soreno.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/smoke.sh
+      - name: Publish the screenshots to a branch
+        if: always()
+        run: |
+          test -d android-preview || exit 0
+          mkdir -p /tmp/ap && cp -r android-preview/. /tmp/ap/ && cd /tmp/ap
+          git init -q -b "android-preview-${{ matrix.api }}"
+          git config user.name "Rovian CI"; git config user.email "ci@rovian.local"
+          git add . && git commit -q -m "Emulator screenshots (API ${{ matrix.api }}) from ${GITHUB_SHA}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "android-preview-${{ matrix.api }}"
 
   film:
     # After the APK job, so the two don't hit Maven Central at once (it rate-limits) and the Gradle cache is warm.

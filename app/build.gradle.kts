@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.rovian.soreno"
-        minSdk = 29
+        minSdk = 26
         targetSdk = 35
         // Cloud builds number themselves so each new APK installs over the last one.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
